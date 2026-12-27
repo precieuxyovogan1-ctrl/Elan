@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Élan 2027 · Objectifs entre amis</title>
+<meta name="theme-color" content="#08241b">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Élan 2027">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-ecran="aujourdhui">
+<header><div class="marque"><img class="logo" src="icon-192.png" alt=""><div><h1>Élan <span class="annee">2027</span></h1><small>Entre amis, à ton rythme</small></div></div><div class="header-actions"><button id="cloche" hidden title="Notifications">🔔 <span id="badge_notifs" hidden>0</span></button><button id="sortir" hidden>Se déconnecter</button></div></header>
+<p id="message" role="status"></p>
+
+<section id="connexion" class="bloc accueil-connexion">
+  <img class="logo-grande" src="icon-192.png" alt="Élan 2027">
+  <h2 id="titre_connexion">Connexion</h2>
+  <p class="mini centre">Un petit cercle, de vrais progrès en 2027.</p>
+  <input id="email" type="email" placeholder="E-mail" autocomplete="email" maxlength="254">
+  <input id="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password" maxlength="128">
+  <input id="inscription_nom" placeholder="Votre prénom" maxlength="80" hidden>
+  <button id="entrer">Se connecter</button>
+  <button id="basculer" class="secondaire">Créer un compte</button>
+</section>
+
+<main id="app" hidden>
+  <nav id="espaces" class="onglets" aria-label="Espaces">
+    <button class="onglet actif" data-espace="moi">🏠 Moi</button>
+    <div id="duos" class="groupe"></div>
+    <div id="equipes_nav" class="groupe"></div>
+    <button id="ouvrir_amis" class="ajout" title="Gérer les amis">+ Ami</button>
+    <button id="ouvrir_equipes" class="ajout" title="Gérer les équipes">+ Équipe</button>
+  </nav>
+
+  <div id="vue_principale">
+    <div>
+      <section id="entete" class="hero"></section>
+      <div id="code_du_jour" class="code"></div>
+      <div id="action"></div>
+      <div class="vue-objectifs"><div id="widgets"></div>
+      <div class="barre"><h2 id="titre_liste">Mes objectifs par secteur</h2><button id="actualiser">Actualiser</button></div>
+      <div id="secteurs_objectifs"></div>
+      <div id="liste"></div></div>
+      
+    </div>
+
+    <aside>
+      <details class="bloc" id="panneau_notifs"><summary>🔔 Notifications</summary>
+        <div id="notifs_liste"></div>
+        <button id="tout_lire" class="secondaire">Tout marquer comme lu</button>
+      </details>
+
+      <details class="bloc" id="panneau_profil"><summary>Mon profil</summary>
+        <input id="nom" placeholder="Mon prénom" maxlength="80">
+        <button id="profil">Enregistrer</button>
+      </details>
+
+      <details class="bloc" id="panneau_amis"><summary>Amis & demandes</summary>
+        <input id="ami_email" type="email" placeholder="E-mail de l'ami" maxlength="254">
+        <button id="ajouter_ami">Ajouter un ami</button>
+        <h3>Demandes reçues</h3>
+        <div id="demandes"></div>
+        <h3>Mes amis</h3>
+        <div id="amis_liste"></div>
+      </details>
+
+      <details class="bloc" id="panneau_equipes"><summary>Équipes</summary>
+        <input id="equipe_nom" placeholder="Nom de l'équipe" maxlength="80">
+        <button id="creer_equipe">Créer une équipe</button>
+        <h3>Mes équipes</h3>
+        <div id="equipes_liste"></div>
+      </details>
+
+
+    </aside>
+  </div>
+  <button id="plus" aria-label="Nouvel objectif">+</button>
+  <nav id="bas"><button data-vers="aujourdhui">☀️<br>Aujourd’hui</button><button data-vers="objectifs">🎯<br>Objectifs &amp; Secteurs</button><button data-vers="profil">👤<br>Profil</button></nav>
+  <section id="creer" class="modal" hidden><div class="modal-carte"><div class="modal-tete"><h2>Nouvel objectif</h2><button id="fermer_creer" class="secondaire">Fermer</button></div>
+        <p id="destinataire_objectif" class="mini"></p>
+        <input id="titre" placeholder="Mon objectif 2027" maxlength="160">
+        <input id="secteurs" placeholder="Secteurs d'activité (séparés par des virgules)" maxlength="300" list="liste_secteurs" autocomplete="off">
+        <datalist id="liste_secteurs"></datalist>
+        <button id="ouvrir_catalogue" type="button" class="secondaire">🧭 Voir les 20 secteurs et leurs exemples</button>
+        <select id="niveau" aria-label="Mon niveau"><option>Débutant</option><option>Intermédiaire</option><option>Avancé</option></select>
+        <select id="temps" aria-label="Temps par semaine"><option>2 heures par semaine</option><option selected>5 heures par semaine</option><option>10 heures par semaine</option></select>
+        <button id="structurer_ia" class="secondaire">✨ Structurer avec l'IA</button>
+        <div id="apercu_ia" class="widget" hidden></div>
+        <p class="mini">Secteurs + feuille de route en 6 étapes + analyse de faisabilité.</p>
+        <p class="mini">Objectif pour toute l’année. En duo ou en équipe, les preuves sont validées par les autres.</p>
+        
+        <button id="ajouter">Ajouter</button>
+      </div></section>
+</main>
+
+<section id="feuille" class="modal" hidden aria-label="Feuille de route">
+  <div class="modal-carte">
+    <div class="modal-tete"><h2 id="feuille_titre">Feuille de route</h2><button id="fermer_feuille" class="secondaire">Fermer</button></div>
+    <p id="feuille_meta" class="mini"></p>
+    <div id="feuille_proprietaire"></div>
+    <div id="feuille_faisabilite" class="widget" hidden></div>
+    <h3>Feuille de route · 6 étapes à vérifier</h3>
+    <div id="feuille_etapes"></div>
+    <div id="feuille_actions"></div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="catalogue.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
