@@ -178,7 +178,7 @@ body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #mes_grilles{displ
 .carte-g{cursor:pointer;text-align:left;border-top:4px solid #7a4a24}
 .liste-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-bottom:12px}.liste-g .bloc{margin:0}
 /* Visions, suivi et défi */
-#entete,#action,#widgets,.vue-objectifs .barre,#liste,.onglets,.liste-g~button{display:none!important}
+#entete,#action,#widgets,.onglets,.liste-g~button:last-child{display:none!important}
 .plein{flex-direction:column;align-items:stretch;justify-content:stretch;padding:16px;background:var(--fond)}
 .nez{flex:1;white-space:pre-line;font-size:2.4rem;background:var(--or-clair);color:#fff;border:0;touch-action:none}
 /* Espaces */
@@ -192,3 +192,6 @@ body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #espaces_g{display
 .avatar.duo{background:#7a4a24}.avatar.equipe{background:linear-gradient(135deg,#14377d,#7a4a24)}
 .pompes{border:2px solid var(--or);border-radius:18px;padding:12px;margin:10px 0;background:#fbf6f1}
 body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #membres{display:none}
+/* Fluidité : pas d'animation rejouée à chaque mise à jour */
+.bloc,.widget,.anneau,.anneau-grand{animation:none}
+button{transition:transform .06s;-webkit-user-select:none;user-select:none}

@@ -46,7 +46,7 @@ async function nouvelObjectif() {
   if (!grilles[cle]) sauver(nouvelleGrille(secteurChoisi));
 }
 function dessinerListe() {
-  const tout = false; // aucune grille pré-remplie
+  const tout = voirModeles && !partage() && document.body.dataset.ecran === "objectifs";
   const ordre = SECTEURS.map((x, i) => i).sort((a, b) => !!grilles[SECTEURS[b].court] - !!grilles[SECTEURS[a].court]);
   const cartes = ordre.map((i) => {
     const x = SECTEURS[i];
@@ -61,6 +61,8 @@ function dessinerListe() {
   }).filter(Boolean);
   $("mes_grilles").replaceChildren(el("div", { className: "titre-section" }, el("h2", { textContent: tout ? "Mes visions" : "Mes visions en cours" })),
     el("div", { className: "liste-g" }, ...(cartes.length ? cartes : [el("p", { className: "vide", textContent: "Aucune vision pour le moment. Touchez + pour créer la première." })])),
+    partage() ? (espaceG.startsWith("equipe:") ? el("button", { type: "button", textContent: "💪 Vision pompes de l’équipe", onclick: () => visionPompes() }) : "")
+      : el("button", { type: "button", className: "secondaire", textContent: voirModeles ? "Masquer les secteurs" : "📚 Voir les 20 secteurs", onclick: () => { voirModeles = !voirModeles; dessinerListe(); } }),
     el("button", { type: "button", className: "secondaire", textContent: "👥 Objectif duo ou équipe (avec validation)", onclick: () => ($("creer").hidden = false) }));
 }
 const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
@@ -68,6 +70,7 @@ const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
 const faits = (d) => d.actions.filter((a) => a.ok).length;
 
 const partage = () => espaceG !== "moi";
+let demande = 0, espacesLus = 0, voirModeles = false;
 const table = () => db.from(partage() ? "grilles_partagees" : "grilles");
 
 async function chargerEspaces() {
@@ -82,7 +85,7 @@ async function chargerEspaces() {
 
 function dessinerEspaces() {
   $("espaces_g").replaceChildren(...listeEspaces.map((e) => el("button", { type: "button",
-    className: "espace" + (e.cle === espaceG ? " actif" : ""), onclick: () => { espaceG = e.cle; grillesDe = null; chargerGrilles(); } },
+    className: "espace" + (e.cle === espaceG ? " actif" : ""), onclick: (ev) => { $("espaces_g").querySelector(".actif")?.classList.remove("actif"); ev.currentTarget.classList.add("actif"); espaceG = e.cle; grillesDe = null; chargerGrilles(); } },
     el("span", { className: "avatar " + e.cle.split(":")[0], textContent: e.nom[0].toUpperCase() }),
     el("b", { textContent: e.nom }), el("small", { textContent: e.type }))),
     el("button", { type: "button", className: "espace", onclick: () => aller("profil") },
@@ -111,12 +114,15 @@ async function dessinerMembres() {
 
 async function chargerGrilles() {
   if (!moi) return;
-  await chargerEspaces();
+  const tour = ++demande;
   const cle = moi.id + espaceG;
+  if (grillesDe === cle) { dessinerEspaces(); dessinerListe(); if (document.body.dataset.ecran === "grille") dessinerGrille(); }
+  if (Date.now() - espacesLus > 30000) { await chargerEspaces(); espacesLus = Date.now(); }
   // un espace partagé est toujours relu, pour voir le travail des autres
   if (grillesDe !== cle || partage()) {
     const requete = table().select("secteur,cases");
     const { data, error } = await (partage() ? requete.eq("espace", espaceG) : requete.eq("user_id", moi.id));
+    if (tour !== demande) return; // un autre espace a été choisi entre-temps
     Object.keys(grilles).forEach((k) => delete grilles[k]);
     if (error) dire("Grilles non chargées : exécutez les scripts SQL dans Supabase.");
     if (grillesDe !== cle) { SECTEURS.splice(NB_SECTEURS); DOMAINES.splice(NB_SECTEURS); secteurChoisi = 0; domaineOuvert = 0; }
