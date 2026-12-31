@@ -25,7 +25,7 @@ const MODELES_ACTIONS = ["Apprendre les bases", "Observer un modèle", "M’exer
   "Réaliser un petit projet", "Terrain : demander un retour", "Contenu : partager ce que j’apprends", "Revenu : trouver une utilité payante"];
 
 const grilles = {};
-let grillesDe = null, secteurChoisi = 0, domaineOuvert = 0;
+let espaceG = "moi", listeEspaces = [], grillesDe = null, secteurChoisi = 0, domaineOuvert = 0;
 
 const NB_SECTEURS = SECTEURS.length;
 const nom = (x) => x.label || x.court;
@@ -46,7 +46,7 @@ async function nouvelObjectif() {
   if (!grilles[cle]) sauver(nouvelleGrille(secteurChoisi));
 }
 function dessinerListe() {
-  const tout = document.body.dataset.ecran === "objectifs";
+  const tout = !partage() && document.body.dataset.ecran === "objectifs";
   const ordre = SECTEURS.map((x, i) => i).sort((a, b) => !!grilles[SECTEURS[b].court] - !!grilles[SECTEURS[a].court]);
   const cartes = ordre.map((i) => {
     const x = SECTEURS[i];
@@ -67,17 +67,43 @@ const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
   domaines: DOMAINES[i].map((nom) => ({ nom, actions: MODELES_ACTIONS.map((t) => ({ t, ok: false })) })) });
 const faits = (d) => d.actions.filter((a) => a.ok).length;
 
+const partage = () => espaceG !== "moi";
+const table = () => db.from(partage() ? "grilles_partagees" : "grilles");
+
+async function chargerEspaces() {
+  const [{ data: eq }, { data: am }] = await Promise.all([db.from("equipes").select("id,nom"),
+    db.from("amis").select("demandeur,destinataire").eq("statut", "accepte")]);
+  const ids = (am || []).map((a) => (a.demandeur === moi.id ? a.destinataire : a.demandeur));
+  const { data: noms } = ids.length ? await db.from("profils").select("id,nom").in("id", ids) : { data: [] };
+  listeEspaces = [{ cle: "moi", nom: "Moi", type: "Mon espace" },
+    ...ids.map((id) => ({ cle: "duo:" + [moi.id, id].sort().join(":"), nom: noms?.find((p) => p.id === id)?.nom || "Ami", type: "Duo" })),
+    ...(eq || []).map((e) => ({ cle: "equipe:" + e.id, nom: e.nom, type: "Équipe" }))];
+}
+
+function dessinerEspaces() {
+  $("espaces_g").replaceChildren(...listeEspaces.map((e) => el("button", { type: "button",
+    className: "espace" + (e.cle === espaceG ? " actif" : ""), onclick: () => { espaceG = e.cle; grillesDe = null; chargerGrilles(); } },
+    el("span", { className: "avatar " + e.cle.split(":")[0], textContent: e.nom[0].toUpperCase() }),
+    el("b", { textContent: e.nom }), el("small", { textContent: e.type }))),
+    el("button", { type: "button", className: "espace", onclick: () => aller("profil") },
+      el("span", { className: "avatar", textContent: "+" }), el("b", { textContent: "Inviter" }), el("small", { textContent: "Ami, équipe" })));
+}
+
 async function chargerGrilles() {
   if (!moi) return;
-  if (grillesDe !== moi.id) {
+  await chargerEspaces();
+  const cle = moi.id + espaceG;
+  // un espace partagé est toujours relu, pour voir le travail des autres
+  if (grillesDe !== cle || partage()) {
+    const requete = table().select("secteur,cases");
+    const { data, error } = await (partage() ? requete.eq("espace", espaceG) : requete.eq("user_id", moi.id));
     Object.keys(grilles).forEach((k) => delete grilles[k]);
-    const { data, error } = await db.from("grilles").select("secteur,cases").eq("user_id", moi.id);
-    if (error) { dessinerListe(); return dire("Grilles non chargées : exécutez grille.sql dans Supabase."); }
-    data.forEach((l) => (grilles[l.secteur] = l.cases));
-    SECTEURS.splice(NB_SECTEURS); DOMAINES.splice(NB_SECTEURS); secteurChoisi = 0;
-    Object.keys(grilles).filter((k) => k.startsWith("perso:")).forEach(ajouterPerso);
-    grillesDe = moi.id;
+    if (error) dire("Grilles non chargées : exécutez les scripts SQL dans Supabase.");
+    if (grillesDe !== cle) { SECTEURS.splice(NB_SECTEURS); DOMAINES.splice(NB_SECTEURS); secteurChoisi = 0; domaineOuvert = 0; }
+    (data || []).forEach((l) => { grilles[l.secteur] = l.cases; if (l.secteur.startsWith("perso:")) ajouterPerso(l.secteur); });
+    grillesDe = error ? null : cle;
   }
+  dessinerEspaces();
   dessinerGrille();
   dessinerListe();
 }
@@ -87,7 +113,7 @@ async function sauver(g) {
   grilles[secteur] = g;
   dessinerGrille();
   dessinerListe();
-  const { error } = await db.from("grilles").upsert({ user_id: moi.id, secteur, cases: g });
+  const { error } = await table().upsert(partage() ? { espace: espaceG, secteur, cases: g } : { user_id: moi.id, secteur, cases: g });
   if (error) dire("Non enregistré : " + error.message);
 }
 
@@ -111,16 +137,19 @@ function dessinerGrille() {
 
   const retirer = s.perso ? el("button", { type: "button", className: "secondaire", textContent: "Supprimer cette grille", onclick: async () => {
     if (!confirm("Supprimer définitivement cette grille ?")) return;
-    const { error } = await db.from("grilles").delete().eq("user_id", moi.id).eq("secteur", s.court);
+    const { error } = await table().delete().eq(partage() ? "espace" : "user_id", partage() ? espaceG : moi.id).eq("secteur", s.court);
     if (error) return dire("Suppression impossible : " + error.message);
     grillesDe = null; aller("objectifs");
   } }) : "";
+  const zonePompes = el("div");
+  if (d.pompes) blocPompes(zonePompes);
+  else zonePompes.append(el("button", { type: "button", className: "secondaire", textContent: "💪 Ajouter le défi pompes à cet objectif", onclick: () => { d.pompes = true; sauver(g); } }));
   $("harada").replaceChildren(el("div", { className: "bloc" },
     el("h2", { textContent: "Ma grille japonaise" }), choix, el("button", { type: "button", textContent: "+ Nouvel objectif", onclick: () => assistant() }), retirer,
     el("p", { className: "mini", textContent: "Ma vision" }), champ(g.objectif, "Ma vision", (v) => (g.objectif = v)),
     el("div", { className: "grille-h" }, ...cases)),
   el("div", { className: "bloc" },
-    el("p", { className: "mini", textContent: "Objectif (modifiable)" }), champ(d.nom, "Nom de l’objectif", (v) => (d.nom = v)),
+    el("p", { className: "mini", textContent: "Objectif (modifiable)" }), champ(d.nom, "Nom de l’objectif", (v) => (d.nom = v)), zonePompes,
     d.debut ? el("p", { className: "mini", textContent: `Suivi démarré le ${d.debut} · ${faits(d)}/${d.actions.length} étapes, ${d.actions.filter((a) => a.ok && a.preuve).length} avec preuve` })
       : el("button", { type: "button", textContent: "▶ Démarrer le suivi", onclick: () => { d.debut = jour(); sauver(g); } }),
     ...d.actions.map((a, i) => el("div", { className: "action-h" + (a.ok ? " fait" : "") },

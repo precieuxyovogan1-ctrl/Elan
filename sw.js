@@ -1,4 +1,4 @@
-const CACHE = "rise-v3";
+const CACHE = "rise-v4";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js", "catalogue.js", "harada.js", "defi.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
