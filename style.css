@@ -177,3 +177,8 @@ h1{font-family:Georgia,serif;font-size:1.6rem;color:var(--or-clair);letter-spaci
 body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #mes_grilles{display:none}
 .carte-g{cursor:pointer;text-align:left;border-top:4px solid #7a4a24}
 .liste-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-bottom:12px}.liste-g .bloc{margin:0}
+/* Visions, suivi et défi */
+#entete,#action,#widgets,.vue-objectifs .barre,#liste,.onglets,.liste-g~button{display:none!important}
+body:not([data-ecran=aujourdhui]):not([data-ecran=defi]) #defi{display:none}
+.plein{flex-direction:column;align-items:stretch;justify-content:stretch;padding:16px;background:var(--fond)}
+.nez{flex:1;white-space:pre-line;font-size:2.4rem;background:var(--or-clair);color:#fff;border:0;touch-action:none}

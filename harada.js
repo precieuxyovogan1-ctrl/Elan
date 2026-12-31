@@ -59,7 +59,7 @@ function dessinerListe() {
     return el("div", { className: "bloc carte-g", tabIndex: 0, onclick: () => ouvrirGrille(i) },
       el("div", { className: "tete" }, anneau, el("div", {}, el("h3", { textContent: g.objectif }), el("p", { className: "mini", textContent: x.icone + " " + nom(x) }))));
   }).filter(Boolean);
-  $("mes_grilles").replaceChildren(el("div", { className: "titre-section" }, el("h2", { textContent: tout ? "Mes objectifs" : "Mes grilles en cours" })),
+  $("mes_grilles").replaceChildren(el("div", { className: "titre-section" }, el("h2", { textContent: tout ? "Mes visions" : "Mes visions en cours" })),
     el("div", { className: "liste-g" }, ...(cartes.length ? cartes : [el("p", { className: "vide", textContent: "Cochez une action dans une grille, ou touchez + pour créer un objectif." })])),
     el("button", { type: "button", className: "secondaire", textContent: "👥 Objectif duo ou équipe (avec validation)", onclick: () => ($("creer").hidden = false) }));
 }
@@ -116,14 +116,20 @@ function dessinerGrille() {
     grillesDe = null; aller("objectifs");
   } }) : "";
   $("harada").replaceChildren(el("div", { className: "bloc" },
-    el("h2", { textContent: "Ma grille japonaise" }), choix, el("button", { type: "button", textContent: "+ Nouvel objectif", onclick: nouvelObjectif }), retirer,
-    el("p", { className: "mini", textContent: "Objectif central" }), champ(g.objectif, "Objectif central", (v) => (g.objectif = v)),
+    el("h2", { textContent: "Ma grille japonaise" }), choix, el("button", { type: "button", textContent: "+ Nouvel objectif", onclick: () => assistant() }), retirer,
+    el("p", { className: "mini", textContent: "Ma vision" }), champ(g.objectif, "Ma vision", (v) => (g.objectif = v)),
     el("div", { className: "grille-h" }, ...cases)),
   el("div", { className: "bloc" },
-    el("p", { className: "mini", textContent: "Domaine (modifiable)" }), champ(d.nom, "Nom du domaine", (v) => (d.nom = v)),
+    el("p", { className: "mini", textContent: "Objectif (modifiable)" }), champ(d.nom, "Nom de l’objectif", (v) => (d.nom = v)),
+    d.debut ? el("p", { className: "mini", textContent: `Suivi démarré le ${d.debut} · ${faits(d)}/${d.actions.length} étapes, ${d.actions.filter((a) => a.ok && a.preuve).length} avec preuve` })
+      : el("button", { type: "button", textContent: "▶ Démarrer le suivi", onclick: () => { d.debut = jour(); sauver(g); } }),
     ...d.actions.map((a, i) => el("div", { className: "action-h" + (a.ok ? " fait" : "") },
-      el("input", { type: "checkbox", checked: a.ok, ariaLabel: "Fait", onchange: (e) => { a.ok = e.target.checked; sauver(g); if (a.ok) feter(); } }),
-      champ(a.t, "Action " + (i + 1), (v) => (a.t = v)))),
+      el("input", { type: "checkbox", checked: a.ok, disabled: !d.debut, ariaLabel: "Fait", onchange: (e) => { a.ok = e.target.checked; sauver(g); if (a.ok) feter(); } }),
+      champ(a.t, "Étape " + (i + 1), (v) => (a.t = v)),
+      d.debut ? el("button", { type: "button", className: "puce", textContent: a.preuve ? "📎✓" : "📎", ariaLabel: "Preuve", onclick: () => {
+        const p = prompt("Preuve : ce que j’ai fait, ou un lien", a.preuve || "");
+        if (p !== null) { a.preuve = p.trim().slice(0, 300); sauver(g); }
+      } }) : "")),
     el("button", { type: "button", className: "secondaire", textContent: "+ Ajouter une action", onclick: () => {
       if (d.actions.length >= 16) return dire("16 actions au maximum par domaine.");
       d.actions.push({ t: "Nouvelle action", ok: false }); sauver(g);
