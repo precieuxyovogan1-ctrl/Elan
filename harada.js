@@ -46,7 +46,7 @@ async function nouvelObjectif() {
   if (!grilles[cle]) sauver(nouvelleGrille(secteurChoisi));
 }
 function dessinerListe() {
-  const tout = !partage() && document.body.dataset.ecran === "objectifs";
+  const tout = false; // aucune grille pré-remplie
   const ordre = SECTEURS.map((x, i) => i).sort((a, b) => !!grilles[SECTEURS[b].court] - !!grilles[SECTEURS[a].court]);
   const cartes = ordre.map((i) => {
     const x = SECTEURS[i];
@@ -60,7 +60,7 @@ function dessinerListe() {
       el("div", { className: "tete" }, anneau, el("div", {}, el("h3", { textContent: g.objectif }), el("p", { className: "mini", textContent: x.icone + " " + nom(x) }))));
   }).filter(Boolean);
   $("mes_grilles").replaceChildren(el("div", { className: "titre-section" }, el("h2", { textContent: tout ? "Mes visions" : "Mes visions en cours" })),
-    el("div", { className: "liste-g" }, ...(cartes.length ? cartes : [el("p", { className: "vide", textContent: "Cochez une action dans une grille, ou touchez + pour créer un objectif." })])),
+    el("div", { className: "liste-g" }, ...(cartes.length ? cartes : [el("p", { className: "vide", textContent: "Aucune vision pour le moment. Touchez + pour créer la première." })])),
     el("button", { type: "button", className: "secondaire", textContent: "👥 Objectif duo ou équipe (avec validation)", onclick: () => ($("creer").hidden = false) }));
 }
 const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
@@ -89,6 +89,26 @@ function dessinerEspaces() {
       el("span", { className: "avatar", textContent: "+" }), el("b", { textContent: "Inviter" }), el("small", { textContent: "Ami, équipe" })));
 }
 
+async function dessinerMembres() {
+  const zone = $("membres");
+  const [type, equipe] = espaceG.split(":");
+  if (type !== "equipe") return zone.replaceChildren();
+  const { data: m } = await db.from("equipe_membres").select("user_id,statut").eq("equipe_id", equipe);
+  const ids = (m || []).map((x) => x.user_id);
+  const { data: noms } = ids.length ? await db.from("profils").select("id,nom").in("id", ids) : { data: [] };
+  const email = el("input", { type: "email", placeholder: "E-mail du nouveau membre", maxLength: 254 });
+  zone.replaceChildren(el("div", { className: "widget" }, el("h3", { textContent: "Membres de l’équipe" }),
+    ...(m || []).map((x) => el("p", { className: "mini", textContent: (noms?.find((p) => p.id === x.user_id)?.nom || "Membre") + (x.statut === "accepte" ? " ✓" : " (" + x.statut.replace("_", " ") + ")") })),
+    email, el("button", { type: "button", textContent: "➕ Ajouter à l’équipe", onclick: async () => {
+      const adresse = email.value.trim().toLowerCase();
+      if (!adresse) return dire("Écrivez son e-mail.");
+      const { error } = await db.rpc("inviter_dans_equipe", { p_equipe: equipe, p_email: adresse });
+      if (error) return dire("Invitation impossible : " + error.message);
+      dire("Invitation envoyée. La personne doit l’accepter dans son Profil.");
+      dessinerMembres();
+    } })));
+}
+
 async function chargerGrilles() {
   if (!moi) return;
   await chargerEspaces();
@@ -104,6 +124,7 @@ async function chargerGrilles() {
     grillesDe = error ? null : cle;
   }
   dessinerEspaces();
+  dessinerMembres();
   dessinerGrille();
   dessinerListe();
 }
@@ -120,7 +141,7 @@ async function sauver(g) {
 function dessinerGrille() {
   const s = SECTEURS[secteurChoisi];
   const g = grilles[s.court] || nouvelleGrille(secteurChoisi);
-  const choix = el("div", { className: "filtres sect-puces" }, ...SECTEURS.map((x, i) => el("button", { type: "button",
+  const choix = el("div", { className: "filtres sect-puces" }, ...SECTEURS.map((x, i) => !grilles[x.court] && i !== secteurChoisi ? "" : el("button", { type: "button",
     className: "puce" + (i === secteurChoisi ? " active" : ""), textContent: `${x.icone} ${nom(x)}${grilles[x.court] ? " ✓" : ""}`,
     onclick: () => { secteurChoisi = i; domaineOuvert = 0; dessinerGrille(); } })));
   const total = g.domaines.reduce((n, d) => n + d.actions.length, 0);
@@ -173,7 +194,8 @@ function dessinerGrille() {
         sauver(g);
       } else dessinerGrille();
     } })));
-  choix.scrollLeft = choix.children[secteurChoisi].offsetLeft - choix.offsetLeft;
+  const actif = choix.querySelector(".active");
+  if (actif) choix.scrollLeft = actif.offsetLeft - choix.offsetLeft;
 }
 
 new MutationObserver(() => { if (["grille", "objectifs", "aujourdhui"].includes(document.body.dataset.ecran)) chargerGrilles(); })

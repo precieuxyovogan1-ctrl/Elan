@@ -191,3 +191,4 @@ body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #espaces_g{display
 .avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.3rem;color:#fff;background:#14377d}
 .avatar.duo{background:#7a4a24}.avatar.equipe{background:linear-gradient(135deg,#14377d,#7a4a24)}
 .pompes{border:2px solid var(--or);border-radius:18px;padding:12px;margin:10px 0;background:#fbf6f1}
+body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #membres{display:none}
