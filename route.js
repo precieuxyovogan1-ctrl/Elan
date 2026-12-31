@@ -16,22 +16,32 @@ async function voirFichier(chemin) {
 
 function etapeRoute(g, d, a, i) {
   const [genre, libelle] = GENRES[i % GENRES.length];
-  const ouverte = d.debut && (i === 0 || d.actions[i - 1].ok);
-  const titre = el("input", { value: a.t, maxLength: 160, ariaLabel: "Étape " + (i + 1), onchange: () => { a.t = titre.value.trim() || a.t; sauver(g); } });
-  const bloc = el("div", { className: "etape" + (a.ok ? " reussie" : ouverte ? " en_cours" : " verrou") },
-    el("b", { textContent: `${a.ok ? "✅" : ouverte ? "▶" : "🔒"} Étape ${i + 1} · preuve : ${libelle}` }), titre);
-  if (a.ok && a.preuve) bloc.append(a.fichier
+  const ouverte = d.debut && !a.ok && d.actions.findIndex((x) => !x.ok) === i;
+  const titre = el("p", { className: "tl-titre", textContent: a.t });
+  const corps = el("div", { className: "tl-corps" }, el("div", { className: "tl-tete" }, titre,
+    el("button", { type: "button", className: "tl-crayon", textContent: "✏️", ariaLabel: "Modifier l’étape " + (i + 1), onclick: () => {
+      const zone = el("textarea", { value: a.t, maxLength: 160, ariaLabel: "Étape " + (i + 1), onchange: () => { a.t = zone.value.trim() || a.t; sauver(g); } });
+      titre.replaceWith(zone); zone.focus();
+    } })),
+    el("span", { className: "tl-genre", textContent: a.ok ? "Validée" + (a.le ? " le " + a.le.split("-").reverse().join("/") : "") : "Preuve : " + libelle }));
+  const bloc = el("div", { className: "tl" + (a.ok ? " faite" : ouverte ? " courante" : " fermee") },
+    el("span", { className: "tl-rond", textContent: a.ok ? "✓" : String(i + 1) }), corps);
+  if (a.ok && a.preuve) corps.append(a.fichier
     ? el("button", { type: "button", className: "puce", textContent: "Voir la preuve", onclick: () => voirFichier(a.preuve) })
     : el("p", { className: "mini", textContent: a.preuve }));
-  if (a.ok || !ouverte) return bloc;
+  if (!ouverte) return bloc;
   const fichier = genre === "photo" || genre === "video";
   const saisie = el("input", fichier ? { type: "file", accept: genre + "/*", ariaLabel: libelle }
-    : { type: genre === "chiffre" ? "number" : genre === "lien" ? "url" : "text", placeholder: libelle, maxLength: 300 });
-  bloc.append(saisie, el("button", { type: "button", textContent: "Valider cette étape", onclick: async () => {
+    : { type: genre === "chiffre" ? "number" : genre === "lien" ? "url" : "text", ariaLabel: libelle,
+        placeholder: { texte: "Ce que j’ai fait (20 caractères au moins)", chiffre: "Mon résultat en chiffre", lien: "https://…" }[genre], maxLength: 300 });
+  corps.append(saisie, el("button", { type: "button", textContent: "Valider l’étape", onclick: async (ev) => {
+    const bouton = ev.currentTarget;
     let p = saisie.value.trim();
     if (genre === "texte" && p.length < 20) return dire("Racontez en au moins 20 caractères.");
     if (genre === "lien" && !/^https:\/\/\S+\.\S+/.test(p)) return dire("Le lien doit commencer par https://");
+    bouton.disabled = true;
     if (fichier) p = await envoyerFichier(saisie.files[0]);
+    bouton.disabled = false;
     if (!p) return dire("Ajoutez la preuve.");
     Object.assign(a, { ok: true, preuve: p, fichier, le: jour() });
     feter(); sauver(g);

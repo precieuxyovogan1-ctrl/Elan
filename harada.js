@@ -177,16 +177,18 @@ function dessinerGrille() {
     el("div", { className: "grille-h" }, ...cases)),
   el("div", { className: "bloc" },
     el("p", { className: "mini", textContent: "Objectif (modifiable)" }), champ(d.nom, "Nom de l’objectif", (v) => (d.nom = v)), zonePompes,
-    d.debut ? el("p", { className: "mini", textContent: `Suivi démarré le ${d.debut} · ${faits(d)}/${d.actions.length} étapes, ${d.actions.filter((a) => a.ok && a.preuve).length} avec preuve` })
+    el("div", { className: "tl-resume" }, el("h3", { textContent: "Ma feuille de route" }), el("b", { textContent: `${faits(d)}/${d.actions.length}` })),
+    (() => { const barre = el("div", { className: "barre-score" }, el("i")); barre.style.setProperty("--w", (100 * faits(d)) / d.actions.length + "%"); return barre; })(),
+    d.debut ? el("p", { className: "mini", textContent: "Une étape à la fois : la preuve ouvre la suivante." })
       : el("button", { type: "button", textContent: "▶ Démarrer le suivi", onclick: () => { d.debut = jour(); sauver(g); } }),
     ...d.actions.map((a, i) => etapeRoute(g, d, a, i)),
-    el("button", { type: "button", className: "secondaire", textContent: "+ Ajouter une action", onclick: () => {
-      if (d.actions.length >= 16) return dire("16 actions au maximum par domaine.");
-      d.actions.push({ t: "Nouvelle action", ok: false }); sauver(g);
+    el("button", { type: "button", className: "secondaire", textContent: "+ Ajouter une étape", onclick: () => {
+      if (d.actions.length >= 16) return dire("16 étapes au maximum par objectif.");
+      d.actions.push({ t: "Nouvelle étape", ok: false }); sauver(g);
     } }),
-    el("button", { type: "button", textContent: "✨ 8 actions proposées par l’IA", onclick: async (e) => {
+    el("button", { type: "button", textContent: "✨ Proposer 8 étapes avec l’IA", onclick: async (e) => {
       e.currentTarget.disabled = true;
-      const r = await appelerGemini(`Méthode Harada. Objectif : "${g.objectif}". Domaine : "${d.nom}". Donne 8 petites actions concrètes et vérifiables, en français simple, 12 mots maximum chacune. JSON : {"actions": ["..."]}`);
+      const r = await appelerGemini(`Méthode Harada. Objectif : "${g.objectif}". Domaine : "${d.nom}". Donne 8 étapes dans l’ordre, concrètes et vérifiables, en français simple, 12 mots maximum chacune. JSON : {"actions": ["..."]}`);
       if (Array.isArray(r?.actions)) {
         // les actions déjà cochées sont conservées
         const gardees = d.actions.filter((a) => a.ok);
