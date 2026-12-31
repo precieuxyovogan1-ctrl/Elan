@@ -1,5 +1,5 @@
-const CACHE = "rise-v6";
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js", "catalogue.js", "harada.js", "defi.js", "auth.js", "plus.js",
+const CACHE = "rise-v7";
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js", "catalogue.js", "harada.js", "defi.js", "auth.js", "plus.js", "route.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

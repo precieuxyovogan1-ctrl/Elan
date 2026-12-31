@@ -195,3 +195,8 @@ body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) #membres{display:n
 /* Fluidité : pas d'animation rejouée à chaque mise à jour */
 .bloc,.widget,.anneau,.anneau-grand{animation:none}
 button{transition:transform .06s;-webkit-user-select:none;user-select:none}
+.etape.verrou{opacity:.55}
+.liste-g.tuiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tuiles .carte-g{padding:8px 4px;text-align:center;min-height:74px}
+.tuiles .anneau,.tuiles h3{display:none}.tuiles .tete{justify-content:center}
+.tuiles .mini{font-size:.7rem;line-height:1.25;margin:0;color:var(--texte)}

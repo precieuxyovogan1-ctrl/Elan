@@ -56,41 +56,56 @@ async function membresEspace() {
   return [...new Set([moi.id, ...(data || []).map((m) => m.user_id)])];
 }
 
-// Bloc « pompes » affiché dans l’objectif d’une vision
+// Défi pompes : jour N = N pompes, vidéo avec code du jour, validation par l'équipe
+const DEBUT = "2027-01-01";
 async function blocPompes(zone) {
   const ids = await membresEspace();
-  const [{ data: noms }, { data: series, error }] = await Promise.all([
-    db.from("profils").select("id,nom").in("id", ids),
-    db.from("pompes").select("*").in("user_id", ids).eq("jour", jour())]);
-  if (error) return zone.replaceChildren(el("p", { className: "mini", textContent: "Exécutez espaces.sql dans Supabase pour activer les pompes." }));
-  const N = numeroJour(), parti = jour() >= "2027-01-01";
-  const mien = series.find((s) => s.user_id === moi.id) || { user_id: moi.id, jour: jour(), nb: 0, secondes: 0 };
-  const enregistrer = async (champs) => {
-    const r = await db.from("pompes").upsert({ ...mien, ...champs });
-    dire(r.error ? "Non enregistré : " + r.error.message : "Série enregistrée.");
-    blocPompes(zone);
-  };
+  const [n, s, p] = await Promise.all([db.from("profils").select("id,nom").in("id", ids),
+    db.from("pompes").select("*").in("user_id", ids).gte("jour", DEBUT), db.from("punitions").select("*").in("user_id", ids)]);
+  if (s.error || p.error) return zone.replaceChildren(el("p", { className: "mini", textContent: "Exécutez pompes.sql dans Supabase." }));
+  const nom = (id) => n.data?.find((x) => x.id === id)?.nom || "Membre";
+  const N = numeroJour(), auj = jour(), parti = auj >= DEBUT, seul = ids.length === 1;
+  const code = "RISE-" + ((N * 7919) % 900 + 100);
+  const ligne = s.data.find((x) => x.user_id === moi.id && x.jour === auj);
+  const mien = { user_id: moi.id, jour: auj, nb: ligne?.nb || 0, secondes: ligne?.secondes || 0, video: ligne?.video || null, excuse: ligne?.excuse || null };
+  const noter = async (requete) => { const { error } = await requete; dire(error ? error.message : "Enregistré."); blocPompes(zone); };
+  const enregistrer = (champs) => noter(db.from("pompes").upsert({ ...mien, ...champs }));
   const video = el("input", { type: "file", accept: "video/*", capture: "user", ariaLabel: "Vidéo preuve", onchange: async () => {
-    const f = video.files[0];
-    if (!f || f.size > 52428800) return dire("Vidéo de 50 Mo maximum.");
-    dire("Envoi en cours…");
-    const chemin = `${moi.id}/${jour()}-${Date.now()}.${f.name.split(".").pop()}`;
-    const up = await db.storage.from("pompes").upload(chemin, f);
-    up.error ? dire(up.error.message) : enregistrer({ video: chemin });
+    const chemin = await envoyerFichier(video.files[0]);
+    if (chemin) enregistrer({ video: chemin });
   } });
-  const lignes = ids.map((id) => {
-    const s = series.find((x) => x.user_id === id);
-    const barre = el("div", { className: "barre-score" }, el("i"));
-    barre.style.setProperty("--w", Math.min(100, (100 * (s?.nb || 0)) / N) + "%");
-    return el("div", { className: "rang" }, el("span", { textContent: (noms?.find((p) => p.id === id)?.nom || "Membre") + (s?.nb >= N ? " 🏅" : "") }), barre,
-      s?.video ? el("button", { type: "button", className: "puce", textContent: "🎥 " + s.nb, onclick: async () => {
-        const { data } = await db.storage.from("pompes").createSignedUrl(s.video, 600);
-        if (data) location.assign(data.signedUrl);
-      } }) : el("span", { textContent: String(s?.nb || 0) }));
+  const bouton = (texte, action, cls = "puce") => el("button", { type: "button", className: cls, textContent: texte, onclick: action });
+  const equipe = ids.map((id) => {
+    const series = s.data.filter((x) => x.user_id === id);
+    const reussis = series.filter((x) => x.video && (seul || x.valide_par)).length;
+    const couverts = series.filter((x) => x.jour < auj && (x.video || x.excuse)).length;
+    const passes = parti ? Math.round((new Date(auj) - new Date(DEBUT)) / 864e5) : 0;
+    const rates = Math.max(0, passes - couverts);
+    const recues = p.data.filter((x) => x.user_id === id);
+    const s0 = series.find((x) => x.jour === auj);
+    const bloc = el("div", { className: "etape" }, el("b", { textContent: nom(id) }),
+      el("p", { className: "mini", textContent: `${reussis}/365 jours réussis · ${rates} raté(s) · aujourd’hui : ${s0?.excuse ? "repos" : (s0?.nb || 0) + "/" + N}` }));
+    if (s0?.video) bloc.append(bouton("🎥 Voir la vidéo", () => voirFichier(s0.video)));
+    if (s0?.video && !s0.valide_par && id !== moi.id) bloc.append(bouton("✅ Valider (code et nombre vérifiés)", () => noter(db.rpc("valider_pompes", { p_user: id, p_jour: auj }))));
+    if (Math.floor(rates / 3) > recues.length && id !== moi.id) {
+      const choix = el("select", { ariaLabel: "Punition" }, ...["Envoyer un message d’encouragement à chaque membre", "Organiser la prochaine séance d’équipe", "Faire 20 minutes de marche et la raconter", "Préparer un conseil santé pour l’équipe"].map((t) => el("option", { textContent: t })));
+      bloc.append(el("p", { textContent: "⚠️ 3 jours ratés : choisissez sa punition." }), choix,
+        bouton("Donner la punition", () => noter(db.from("punitions").insert({ user_id: id, texte: choix.value })), ""));
+    }
+    recues.filter((x) => !x.confirme_par).forEach((x) => {
+      bloc.append(el("p", { textContent: "⚖️ " + x.texte + (x.preuve ? " — fait : " + x.preuve : "") }));
+      if (id === moi.id && !x.preuve) {
+        const preuve = el("input", { placeholder: "Ce que j’ai fait", maxLength: 200 });
+        bloc.append(preuve, bouton("J’ai fait ma punition", () => preuve.value.trim() && noter(db.from("punitions").update({ preuve: preuve.value.trim() }).eq("id", x.id))));
+      } else if (id !== moi.id && x.preuve) bloc.append(bouton("Confirmer", () => noter(db.from("punitions").update({ confirme_par: moi.id }).eq("id", x.id))));
+    });
+    return bloc;
   });
-  zone.replaceChildren(el("div", { className: "pompes" }, el("h3", { textContent: "💪 Défi pompes" }),
-    el("p", { textContent: parti ? `Jour ${N} : ${N} pompe(s), en plusieurs séries si besoin.` : "Départ le 1er janvier 2027 : 1 pompe, puis une de plus chaque jour." }),
-    ...(parti ? [el("button", { type: "button", textContent: "▶ Compter mes pompes", onclick: () => compteurNez(N, mien.nb, (nb, s) => enregistrer({ nb, secondes: mien.secondes + s })) }),
-      el("p", { className: "mini", textContent: "Preuve vidéo (dites votre nom et la date) :" }), video] : []),
-    ...lignes, el("p", { className: "mini", textContent: "Arrêtez en cas de douleur ou de malaise. Les pompes sur les genoux sont permises." })));
+  zone.replaceChildren(el("div", { className: "pompes" }, el("h3", { textContent: "💪 Défi pompes 2027" }),
+    el("p", { textContent: parti ? `Jour ${N}/365 : ${N} pompe(s), en plusieurs séries si besoin.` : "Départ le 1er janvier : 1 pompe, puis une de plus chaque jour." }),
+    ...(parti ? [el("p", { className: "code" }, "Code à dire dans la vidéo", el("strong", { textContent: code })),
+      bouton("▶ Compter mes pompes", () => compteurNez(N, mien.nb, (nb, sec) => enregistrer({ nb, secondes: mien.secondes + sec })), ""),
+      el("p", { className: "mini", textContent: "Vidéo : dites votre nom, la date et le code, puis montrez vos pompes." }), video,
+      bouton("🤒 Malade ou blessé : repos aujourd’hui", () => enregistrer({ excuse: "repos santé" }), "secondaire")] : []),
+    ...equipe));
 }
