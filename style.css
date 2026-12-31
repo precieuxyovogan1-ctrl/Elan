@@ -232,3 +232,4 @@ body:not(.modeles) .btn-modeles{display:none}
 .temoin{display:block;width:96px;border-radius:10px;margin:4px 0}
 .plein video{flex:none;max-height:28vh}
 #bas{backdrop-filter:none}button{transition:transform .05s;touch-action:manipulation}.bloc,.widget{box-shadow:none}
+.invite{border:2px solid var(--or);background:#fbf6f1}
