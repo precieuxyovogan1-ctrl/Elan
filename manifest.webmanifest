@@ -1,16 +1,26 @@
 {
-  "name": "Élan 2027",
-  "short_name": "Élan",
+  "name": "Rise",
+  "short_name": "Rise",
   "description": "Votre élan 2027 : Moi, Duo et Équipe entre amis",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#08241b",
-  "theme_color": "#08241b",
+  "background_color": "#ffffff",
+  "theme_color": "#14377d",
   "lang": "fr",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

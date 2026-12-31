@@ -1,5 +1,5 @@
-const CACHE = "elan-2027-v3";
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js",
+const CACHE = "rise-v2";
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js", "catalogue.js", "harada.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

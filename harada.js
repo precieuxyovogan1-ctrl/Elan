@@ -1,0 +1,147 @@
+// Grille japonaise (méthode Harada) : 1 objectif, 8 domaines, 8 actions par domaine
+const DOMAINES = [
+ "Vision,Écoute,Communication,Décision,Délégation,Motivation,Conflits,Exemplarité",
+ "Problème client,Offre,Marché,Vente,Finances,Marketing,Organisation,Cadre légal",
+ "Utilisateurs,Vision produit,Priorités,Feuille de route,Prototype,Tests,Données,Lancement",
+ "Cible,Message,Réseaux sociaux,Publicité,Référencement,E-mail,Vente,Mesure",
+ "Oral,Écrit,Écoute,Storytelling,Persuasion,Négociation,Présence en ligne,Retours",
+ "Confiance,Écoute,Empathie,Posture,Voix,Émotions,Respect,Conversation",
+ "Tenues,Couleurs,Hygiène,Posture,Budget vêtements,Entretien,Image en ligne,Confiance",
+ "Algorithmique,Programmation,Bases de données,Web,Réseaux,Sécurité,MERISE,Gestion d’entreprise",
+ "Budget,Épargne,Dettes,Comptabilité,Investissement,Revenus,Fiscalité,Risques",
+ "Objectifs,Planning,Priorités,Concentration,Habitudes,Outils,Rangement,Bilan",
+ "Force,Endurance,Souplesse,Alimentation,Sommeil,Hydratation,Régularité,Récupération",
+ "Sommeil,Stress,Routine,Gratitude,Écrans,Entourage,Demander de l’aide,Repos",
+ "Vocabulaire,Grammaire,Écoute,Oral,Lecture,Écriture,Culture,Usage professionnel",
+ "Habitude,Histoire,Sciences,Économie,Littérature,Actualité,Notes,Partage",
+ "Observation,Idées,Écriture,Storytelling,Style,Relecture,Publication,Inspiration",
+ "Photo,Vidéo,Lumière,Son,Montage,Scénario,Publication,Audience",
+ "Cuisine,Ménage,Réparations,Couture,Premiers secours,Mobilité,Numérique,Démarches",
+ "Famille,Amis,Mentors,Rencontres,Entraide,Contacts,Communauté,Réseau professionnel",
+ "Dessin,Musique,Danse,Théâtre,Artisanat,Culture artistique,Exposition,Vente d’œuvres",
+ "Logement,Budget,Repas,Santé,Transport,Documents,Organisation,Sécurité",
+].map((d) => d.split(","));
+const MODELES_ACTIONS = ["Apprendre les bases", "Observer un modèle", "M’exercer 15 minutes", "Relever un défi de 7 jours",
+  "Réaliser un petit projet", "Terrain : demander un retour", "Contenu : partager ce que j’apprends", "Revenu : trouver une utilité payante"];
+
+const grilles = {};
+let grillesDe = null, secteurChoisi = 0, domaineOuvert = 0;
+
+const NB_SECTEURS = SECTEURS.length;
+const nom = (x) => x.label || x.court;
+function ajouterPerso(cle) {
+  if (SECTEURS.some((x) => x.court === cle)) return;
+  const titre = cle.slice(6);
+  SECTEURS.push({ court: cle, label: titre, icone: "⭐", titre, perso: true });
+  DOMAINES.push("Apprendre,Pratiquer,Projet,Terrain,Contenu,Revenu,Réseau,Discipline".split(","));
+}
+function ouvrirGrille(i) { secteurChoisi = i; domaineOuvert = 0; aller("grille"); dessinerGrille(); }
+async function nouvelObjectif() {
+  const titre = (prompt("Votre nouvel objectif :") || "").trim().slice(0, 80);
+  if (!titre) return;
+  await chargerGrilles();
+  const cle = "perso:" + titre;
+  ajouterPerso(cle);
+  ouvrirGrille(SECTEURS.findIndex((x) => x.court === cle));
+  if (!grilles[cle]) sauver(nouvelleGrille(secteurChoisi));
+}
+function dessinerListe() {
+  const tout = document.body.dataset.ecran === "objectifs";
+  const ordre = SECTEURS.map((x, i) => i).sort((a, b) => !!grilles[SECTEURS[b].court] - !!grilles[SECTEURS[a].court]);
+  const cartes = ordre.map((i) => {
+    const x = SECTEURS[i];
+    if (!grilles[x.court] && !tout) return null;
+    const g = grilles[x.court] || nouvelleGrille(i);
+    const total = g.domaines.reduce((n, d) => n + d.actions.length, 0);
+    const pct = Math.round((100 * g.domaines.reduce((n, d) => n + faits(d), 0)) / total);
+    const anneau = el("div", { className: "anneau" }, el("span", { textContent: pct + "%" }));
+    anneau.style.setProperty("--p", pct + "%");
+    return el("div", { className: "bloc carte-g", tabIndex: 0, onclick: () => ouvrirGrille(i) },
+      el("div", { className: "tete" }, anneau, el("div", {}, el("h3", { textContent: g.objectif }), el("p", { className: "mini", textContent: x.icone + " " + nom(x) }))));
+  }).filter(Boolean);
+  $("mes_grilles").replaceChildren(el("div", { className: "titre-section" }, el("h2", { textContent: tout ? "Mes objectifs" : "Mes grilles en cours" })),
+    el("div", { className: "liste-g" }, ...(cartes.length ? cartes : [el("p", { className: "vide", textContent: "Cochez une action dans une grille, ou touchez + pour créer un objectif." })])),
+    el("button", { type: "button", className: "secondaire", textContent: "👥 Objectif duo ou équipe (avec validation)", onclick: () => ($("creer").hidden = false) }));
+}
+const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
+  domaines: DOMAINES[i].map((nom) => ({ nom, actions: MODELES_ACTIONS.map((t) => ({ t, ok: false })) })) });
+const faits = (d) => d.actions.filter((a) => a.ok).length;
+
+async function chargerGrilles() {
+  if (!moi) return;
+  if (grillesDe !== moi.id) {
+    Object.keys(grilles).forEach((k) => delete grilles[k]);
+    const { data, error } = await db.from("grilles").select("secteur,cases").eq("user_id", moi.id);
+    if (error) { dessinerListe(); return dire("Grilles non chargées : exécutez grille.sql dans Supabase."); }
+    data.forEach((l) => (grilles[l.secteur] = l.cases));
+    SECTEURS.splice(NB_SECTEURS); DOMAINES.splice(NB_SECTEURS); secteurChoisi = 0;
+    Object.keys(grilles).filter((k) => k.startsWith("perso:")).forEach(ajouterPerso);
+    grillesDe = moi.id;
+  }
+  dessinerGrille();
+  dessinerListe();
+}
+
+async function sauver(g) {
+  const secteur = SECTEURS[secteurChoisi].court;
+  grilles[secteur] = g;
+  dessinerGrille();
+  dessinerListe();
+  const { error } = await db.from("grilles").upsert({ user_id: moi.id, secteur, cases: g });
+  if (error) dire("Non enregistré : " + error.message);
+}
+
+function dessinerGrille() {
+  const s = SECTEURS[secteurChoisi];
+  const g = grilles[s.court] || nouvelleGrille(secteurChoisi);
+  const choix = el("div", { className: "filtres sect-puces" }, ...SECTEURS.map((x, i) => el("button", { type: "button",
+    className: "puce" + (i === secteurChoisi ? " active" : ""), textContent: `${x.icone} ${nom(x)}${grilles[x.court] ? " ✓" : ""}`,
+    onclick: () => { secteurChoisi = i; domaineOuvert = 0; dessinerGrille(); } })));
+  const total = g.domaines.reduce((n, d) => n + d.actions.length, 0);
+  const fait = g.domaines.reduce((n, d) => n + faits(d), 0);
+
+  const cases = g.domaines.map((d, i) => el("button", { type: "button", className: "case-h" + (i === domaineOuvert ? " actif" : ""),
+    onclick: () => { domaineOuvert = i; dessinerGrille(); } },
+    el("span", { textContent: d.nom }), el("small", { textContent: `${faits(d)}/${d.actions.length}` })));
+  cases.splice(4, 0, el("div", { className: "case-h centre-h" }, el("span", { textContent: s.icone + " " + nom(s) }), el("small", { textContent: `${fait}/${total}` })));
+
+  const d = g.domaines[domaineOuvert];
+  const champ = (valeur, aide, ecrire) => el("input", { value: valeur, ariaLabel: aide, maxLength: 160,
+    onchange: (e) => { ecrire(e.target.value.trim() || valeur); sauver(g); } });
+
+  const retirer = s.perso ? el("button", { type: "button", className: "secondaire", textContent: "Supprimer cette grille", onclick: async () => {
+    if (!confirm("Supprimer définitivement cette grille ?")) return;
+    const { error } = await db.from("grilles").delete().eq("user_id", moi.id).eq("secteur", s.court);
+    if (error) return dire("Suppression impossible : " + error.message);
+    grillesDe = null; aller("objectifs");
+  } }) : "";
+  $("harada").replaceChildren(el("div", { className: "bloc" },
+    el("h2", { textContent: "Ma grille japonaise" }), choix, el("button", { type: "button", textContent: "+ Nouvel objectif", onclick: nouvelObjectif }), retirer,
+    el("p", { className: "mini", textContent: "Objectif central" }), champ(g.objectif, "Objectif central", (v) => (g.objectif = v)),
+    el("div", { className: "grille-h" }, ...cases)),
+  el("div", { className: "bloc" },
+    el("p", { className: "mini", textContent: "Domaine (modifiable)" }), champ(d.nom, "Nom du domaine", (v) => (d.nom = v)),
+    ...d.actions.map((a, i) => el("div", { className: "action-h" + (a.ok ? " fait" : "") },
+      el("input", { type: "checkbox", checked: a.ok, ariaLabel: "Fait", onchange: (e) => { a.ok = e.target.checked; sauver(g); if (a.ok) feter(); } }),
+      champ(a.t, "Action " + (i + 1), (v) => (a.t = v)))),
+    el("button", { type: "button", className: "secondaire", textContent: "+ Ajouter une action", onclick: () => {
+      if (d.actions.length >= 16) return dire("16 actions au maximum par domaine.");
+      d.actions.push({ t: "Nouvelle action", ok: false }); sauver(g);
+    } }),
+    el("button", { type: "button", textContent: "✨ 8 actions proposées par l’IA", onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      const r = await appelerGemini(`Méthode Harada. Objectif : "${g.objectif}". Domaine : "${d.nom}". Donne 8 petites actions concrètes et vérifiables, en français simple, 12 mots maximum chacune. JSON : {"actions": ["..."]}`);
+      if (Array.isArray(r?.actions)) {
+        // les actions déjà cochées sont conservées
+        const gardees = d.actions.filter((a) => a.ok);
+        d.actions = gardees.concat(r.actions.slice(0, Math.max(0, 8 - gardees.length)).map((t) => ({ t: String(t).slice(0, 160), ok: false })));
+        sauver(g);
+      } else dessinerGrille();
+    } })));
+  choix.scrollLeft = choix.children[secteurChoisi].offsetLeft - choix.offsetLeft;
+}
+
+new MutationObserver(() => { if (["grille", "objectifs", "aujourdhui"].includes(document.body.dataset.ecran)) chargerGrilles(); })
+  .observe(document.body, { attributes: true, attributeFilter: ["data-ecran"] });
+$("plus").onclick = nouvelObjectif;
+const attente = setInterval(() => { if (moi) { clearInterval(attente); chargerGrilles(); } }, 400);

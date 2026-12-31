@@ -255,7 +255,11 @@ function renderAction() {
       const d = ajouterJours(jour(), -n);
       return el("span", { className: faits.has(d) ? "fait" : "", textContent: d.slice(8), title: dateFr(d) });
     })));
-  $("action").replaceChildren(carteAction, semaine, preuvesAValider(), revueSemaine());
+  $("action").replaceChildren(...(objectifs.length ? [carteAction] : []),
+    ...(objectifs.length ? [el("div", { className: "titre-section" }, el("h2", { textContent: "Mes objectifs" }),
+      el("button", { type: "button", className: "puce", textContent: "Tout voir", onclick: () => aller("objectifs") })),
+      el("div", { className: "apercu" }, ...[...objectifs].sort((x, y) => progression([y]) - progression([x])).slice(0, 3).map(carte))] : []),
+    preuvesAValider());
 }
 
 const ICONES = { aucune: "✔️", chiffre: "🔢", photo: "📷", video: "🎥", capture: "🖥️", texte: "📝", lien: "🔗" };
@@ -553,6 +557,7 @@ function tousSecteurs() {
 }
 
 function widgetSecteurs() {
+  return el("span"); // « Secteurs de l’année » retiré
   const secteurs = tousSecteurs();
   return el("div", { className: "widget" },
     el("h3", { textContent: "Secteurs de l’année" }),
@@ -668,12 +673,17 @@ function boutonDemarrer(o) {
     onclick: (e) => { e.stopPropagation(); enCours(e.currentTarget, () => basculerDemarrage(o)); } });
 }
 
+let filtreEtat = "tous";
 function renderListe() {
+  // ancienne liste : visible seulement s’il reste des objectifs duo, équipe ou anciens
+  $("liste").hidden = !objectifs.length;
+  document.querySelector(".vue-objectifs .barre").hidden = !objectifs.length;
   renderSecteursObjectifs();
-  const reste = objectifs.filter((o) => !estCatalogue(o) && (!filtreSecteur || secteursDe(o).includes(filtreSecteur)));
+  const reste = objectifs.filter((o) => filtreEtat === "tous" || (filtreEtat === "finis") === (progression([o]) === 100));
   $("liste").replaceChildren(
-    ...(reste.length ? [el("h3", { textContent: "Autres objectifs (secteurs personnalisés)" })] : []),
-    ...reste.map(carte)
+    el("div", { className: "filtres" }, ...[["tous", "Tous"], ["cours", "En cours"], ["finis", "Terminés"]].map(([k, t]) =>
+      el("button", { type: "button", className: "puce" + (filtreEtat === k ? " active" : ""), textContent: t, onclick: () => { filtreEtat = k; renderListe(); } }))),
+    ...(reste.length ? reste.map(carte) : [el("p", { className: "vide", textContent: "Aucun objectif ici. Touchez + pour en créer un." })])
   );
 }
 
@@ -1009,7 +1019,7 @@ $("ajouter").onclick = (e) => enCours(e.currentTarget, async () => {
   aller("objectifs");
   await charger();
 });
-document.querySelectorAll("#bas button").forEach((b) => (b.onclick = () => aller(b.dataset.vers)));
+document.querySelectorAll("#bas button[data-vers]").forEach((b) => (b.onclick = () => { aller(b.dataset.vers); if (moi) charger(); }));
 $("plus").onclick = () => ($("creer").hidden = false);
 $("fermer_creer").onclick = () => ($("creer").hidden = true);
 $("ouvrir_catalogue").onclick = () => { $("creer").hidden = true; aller("objectifs"); };
