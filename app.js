@@ -1145,3 +1145,11 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 demarrer();
+
+// Prévenir si un fichier n'a pas été mis en ligne
+addEventListener("load", () => {
+  const presents = { "harada.js": typeof chargerGrilles, "route.js": typeof defiDuJour, "defi.js": typeof membresEspace,
+    "salle.js": typeof dessinerSalle, "v11.js": typeof compteurCamera };
+  const manquants = Object.keys(presents).filter((f) => presents[f] === "undefined");
+  if (manquants.length) dire("Fichier manquant sur le site : " + manquants.join(", "));
+});

@@ -221,7 +221,7 @@ button{transition:transform .06s;-webkit-user-select:none;user-select:none}
 #bas button{display:flex;flex-direction:column;align-items:center;gap:2px}#bas .ic{width:26px;height:26px;margin:0}
 #plus{position:static;width:100%;height:auto;min-height:56px;border-radius:16px;font-size:1.05rem;box-shadow:none;background:var(--or-clair);color:#fff;margin:0 0 12px}
 body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) :is(#plus,#salle){display:none}
-body:not([data-salle=visions]) :is(#mes_grilles,#plus),body:not([data-salle=membres]) #membres{display:none}
+body:is([data-salle=discussion],[data-salle=membres]) :is(#mes_grilles,#plus),body:not([data-salle=membres]) #membres{display:none}
 body:not(.modeles) .btn-modeles{display:none}
 .onglets-salle{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .onglets-salle button{margin:0;padding:8px 4px;background:#fff;color:var(--texte);border-color:var(--trait);font-size:.9rem}

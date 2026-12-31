@@ -72,6 +72,7 @@ const faits = (d) => (d.journal?.[jour()]?.[moi.id] ? 1 : 0);
 const bilanJour = (g) => { const l = g.domaines.filter((d) => !estPompes(d)); return [l.reduce((n, d) => n + faits(d), 0), l.length]; };
 
 const partage = () => espaceG !== "moi";
+const memoire = {};
 let demande = 0, espacesLus = 0, voirModeles = false;
 const table = () => db.from(partage() ? "grilles_partagees" : "grilles");
 
@@ -118,6 +119,14 @@ async function chargerGrilles() {
   if (!moi) return;
   const tour = ++demande;
   const cle = moi.id + espaceG;
+  if (grillesDe !== cle && memoire[cle]) { // affichage immédiat, mise à jour ensuite
+    Object.keys(grilles).forEach((k) => delete grilles[k]);
+    SECTEURS.splice(NB_SECTEURS); DOMAINES.splice(NB_SECTEURS); secteurChoisi = 0; domaineOuvert = 0;
+    Object.assign(grilles, memoire[cle]);
+    Object.keys(grilles).filter((k) => k.startsWith("perso:")).forEach(ajouterPerso);
+    grillesDe = cle;
+    dessinerEspaces(); dessinerListe();
+  }
   if (grillesDe === cle) { dessinerEspaces(); dessinerListe(); if (document.body.dataset.ecran === "grille") dessinerGrille(); }
   if (Date.now() - espacesLus > 30000) { await chargerEspaces(); espacesLus = Date.now(); }
   // un espace partagé est toujours relu, pour voir le travail des autres
@@ -130,6 +139,7 @@ async function chargerGrilles() {
     if (grillesDe !== cle) { SECTEURS.splice(NB_SECTEURS); DOMAINES.splice(NB_SECTEURS); secteurChoisi = 0; domaineOuvert = 0; }
     (data || []).forEach((l) => { grilles[l.secteur] = l.cases; if (l.secteur.startsWith("perso:")) ajouterPerso(l.secteur); });
     grillesDe = error ? null : cle;
+    if (!error) memoire[cle] = { ...grilles };
   }
   dessinerEspaces();
   dessinerMembres();
