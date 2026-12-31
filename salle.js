@@ -101,10 +101,10 @@ blocPompes = async (zone) => {
 };
 
 // Les 20 secteurs modèles sont désactivés par défaut (à activer dans Profil)
-const caseModeles = el("input", { type: "checkbox", checked: localStorage.getItem("rise_modeles") === "1", onchange: () => {
+const caseModeles = el("input", { type: "checkbox", checked: localStorage.getItem("rise_modeles") !== "0", onchange: () => {
   localStorage.setItem("rise_modeles", caseModeles.checked ? "1" : "0");
   document.body.classList.toggle("modeles", caseModeles.checked);
 } });
 document.body.classList.toggle("modeles", caseModeles.checked);
-$("panneau_profil").append(el("label", { className: "case" }, caseModeles, "Proposer les 20 secteurs modèles"));
+$("panneau_profil").append(el("label", { className: "case" }, caseModeles, "Proposer les visions modèles"));
 decorer();

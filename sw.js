@@ -1,5 +1,5 @@
-const CACHE = "rise-v12";
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js", "catalogue.js", "harada.js", "route.js", "defi.js", "auth.js",
+const CACHE = "rise-v13";
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "config.js", "catalogue.js", "visions.js", "harada.js", "route.js", "defi.js", "auth.js",
   "plus.js", "salle.js", "v11.js", "v12.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FICHIERS.map((f) => c.add(new Request(f, { cache: "reload" })).catch(() => {})))).then(() => self.skipWaiting()));
