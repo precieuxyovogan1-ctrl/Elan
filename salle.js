@@ -19,7 +19,8 @@ function decorer() {
     if (e) { t.textContent = t.textContent.slice(e.length).trimStart(); b.prepend(icone(EMOJIS[e])); }
   });
 }
-new MutationObserver(decorer).observe(document.body, { childList: true, subtree: true });
+let prevu = false;
+new MutationObserver(() => { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; decorer(); }); } }).observe(document.body, { childList: true, subtree: true });
 [["aujourdhui", "home", "Accueil"], ["objectifs", "cible", "Objectifs"], ["profil", "user", "Profil"]].forEach(([v, i, t]) =>
   document.querySelector(`#bas [data-vers="${v}"]`).replaceChildren(icone(i), el("span", { textContent: t })));
 // le bouton « + » quitte la barre du bas
@@ -64,6 +65,7 @@ async function dessinerSalle() {
   })));
 }
 
+const marquer = (id, b) => { b.dataset.id = id; return b; };
 async function lireMessages() {
   const fil = salle.querySelector(".fil");
   if (!fil || document.hidden) return;
@@ -73,9 +75,9 @@ async function lireMessages() {
   fil.dataset.dernier = String(data[0]?.id);
   const ids = [...new Set(data.map((m) => m.auteur))];
   const { data: noms } = ids.length ? await db.from("profils").select("id,nom").in("id", ids) : { data: [] };
-  fil.replaceChildren(...(data.length ? data.reverse().map((m) => el("div", { className: "bulle" + (m.auteur === moi.id ? " mienne" : "") },
+  fil.replaceChildren(...(data.length ? data.reverse().map((m) => marquer(m.id, el("div", { className: "bulle" + (m.auteur === moi.id ? " mienne" : "") },
     el("small", { textContent: `${noms?.find((x) => x.id === m.auteur)?.nom || "Membre"} · ${new Date(m.cree).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` }),
-    el("span", { textContent: m.texte }))) : [el("p", { className: "mini", textContent: "Lancez la discussion." })]));
+    el("span", { textContent: m.texte })))) : [el("p", { className: "mini", textContent: "Lancez la discussion." })]));
   fil.scrollTop = fil.scrollHeight;
 }
 setInterval(lireMessages, 5000);

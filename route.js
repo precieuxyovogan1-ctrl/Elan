@@ -3,7 +3,7 @@ const GENRES = [["texte", "📝 Raconter"], ["photo", "📷 Photo"], ["chiffre",
 
 async function envoyerFichier(f) {
   if (!f || f.size > 52428800) return dire("Fichier de 50 Mo maximum."), null;
-  if (f.type.startsWith("image/")) f = await compresser(f);
+  if (f.type.startsWith("image/")) f = await compresser(f, 800);
   dire("Envoi en cours…");
   const chemin = `${moi.id}/${jour()}-${Date.now()}.${f.name.split(".").pop()}`;
   const { error } = await db.storage.from("pompes").upload(chemin, f);
@@ -23,7 +23,8 @@ const defiDe = (d) => d.defi || DEFIS.find(([r]) => r.test(d.nom))?.[1] || "Avan
 function defiDuJour(g, d) {
   const auj = jour(), journal = d.journal || {}, mien = journal[auj]?.[moi.id];
   const numero = Math.floor(Date.parse(auj) / 864e5);
-  const [genre, libelle] = GENRES[numero % GENRES.length];
+  const choisies = GENRES.filter(([k]) => k !== "video");
+  const [genre, libelle] = choisies.find(([k]) => k === d.genre) || choisies[numero % choisies.length];
   const jours = Object.keys(journal).filter((j) => journal[j][moi.id]).sort().reverse();
   const texte = el("p", { className: "tl-titre", textContent: defiDe(d) });
   const zone = el("div", { className: "tl courante" }, el("div", { className: "tl-corps" },
@@ -32,6 +33,10 @@ function defiDuJour(g, d) {
       texte.replaceWith(champ); champ.focus();
     } }))));
   const corps = zone.firstChild;
+  const methode = el("select", { ariaLabel: "Manière de prouver", onchange: () => { d.genre = methode.value; sauver(g); } },
+    el("option", { value: "", textContent: "Preuve variée" }), ...choisies.map(([k, t]) => el("option", { value: k, textContent: "Toujours : " + t })));
+  methode.value = d.genre || "";
+  corps.append(methode);
   if (mien) corps.append(el("p", { textContent: "✅ Fait aujourd’hui. Revenez demain !" }));
   else {
     const fichier = genre === "photo" || genre === "video";

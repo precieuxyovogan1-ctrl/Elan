@@ -275,9 +275,9 @@ function feter() {
 }
 
 // Réduit une image avant l'envoi (1600 px au plus, JPEG)
-async function compresser(f) {
+async function compresser(f, max = 1600) {
   const img = await createImageBitmap(f);
-  const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const r = Math.min(1, max / Math.max(img.width, img.height));
   const c = el("canvas", { width: Math.round(img.width * r), height: Math.round(img.height * r) });
   const x = c.getContext("2d");
   x.fillStyle = "#fff";
@@ -1019,7 +1019,7 @@ $("ajouter").onclick = (e) => enCours(e.currentTarget, async () => {
   aller("objectifs");
   await charger();
 });
-document.querySelectorAll("#bas button[data-vers]").forEach((b) => (b.onclick = () => { aller(b.dataset.vers); if (moi) charger(); }));
+document.querySelectorAll("#bas button[data-vers]").forEach((b) => (b.onclick = () => { aller(b.dataset.vers); if (moi && Date.now() - (window.dernierChargement || 0) > 30000) { window.dernierChargement = Date.now(); setTimeout(charger, 50); } }));
 $("plus").onclick = () => ($("creer").hidden = false);
 $("fermer_creer").onclick = () => ($("creer").hidden = true);
 $("ouvrir_catalogue").onclick = () => { $("creer").hidden = true; aller("objectifs"); };

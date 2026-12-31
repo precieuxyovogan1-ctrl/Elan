@@ -229,3 +229,6 @@ body:not(.modeles) .btn-modeles{display:none}
 .fil{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;margin-bottom:8px}
 .bulle{align-self:flex-start;max-width:85%;background:var(--carte2);border-radius:16px;padding:8px 12px;overflow-wrap:anywhere}
 .bulle small{display:block;color:var(--doux);font-size:.72rem}.bulle.mienne{align-self:flex-end;background:#f3e7dc}
+.temoin{display:block;width:96px;border-radius:10px;margin:4px 0}
+.plein video{flex:none;max-height:28vh}
+#bas{backdrop-filter:none}button{transition:transform .05s;touch-action:manipulation}.bloc,.widget{box-shadow:none}
