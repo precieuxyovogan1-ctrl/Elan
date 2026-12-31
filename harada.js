@@ -52,8 +52,8 @@ function dessinerListe() {
     const x = SECTEURS[i];
     if (!grilles[x.court] && !tout) return null;
     const g = grilles[x.court] || nouvelleGrille(i);
-    const total = g.domaines.reduce((n, d) => n + d.actions.length, 0);
-    const pct = Math.round((100 * g.domaines.reduce((n, d) => n + faits(d), 0)) / total);
+    const [fait, total] = bilanJour(g);
+    const pct = Math.round((100 * fait) / (total || 1));
     const anneau = el("div", { className: "anneau" }, el("span", { textContent: pct + "%" }));
     anneau.style.setProperty("--p", pct + "%");
     return el("div", { className: "bloc carte-g", tabIndex: 0, onclick: () => ouvrirGrille(i) },
@@ -67,7 +67,9 @@ function dessinerListe() {
 }
 const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
   domaines: DOMAINES[i].map((nom) => ({ nom, actions: MODELES_ACTIONS.map((t) => ({ t, ok: false })) })) });
-const faits = (d) => d.actions.filter((a) => a.ok).length;
+const estPompes = (d) => d.pompes || /pompe/i.test(d.nom);
+const faits = (d) => (d.journal?.[jour()]?.[moi.id] ? 1 : 0);
+const bilanJour = (g) => { const l = g.domaines.filter((d) => !estPompes(d)); return [l.reduce((n, d) => n + faits(d), 0), l.length]; };
 
 const partage = () => espaceG !== "moi";
 let demande = 0, espacesLus = 0, voirModeles = false;
@@ -150,12 +152,11 @@ function dessinerGrille() {
   const choix = el("div", { className: "filtres sect-puces" }, ...SECTEURS.map((x, i) => !grilles[x.court] && i !== secteurChoisi ? "" : el("button", { type: "button",
     className: "puce" + (i === secteurChoisi ? " active" : ""), textContent: `${x.icone} ${nom(x)}${grilles[x.court] ? " ✓" : ""}`,
     onclick: () => { secteurChoisi = i; domaineOuvert = 0; dessinerGrille(); } })));
-  const total = g.domaines.reduce((n, d) => n + d.actions.length, 0);
-  const fait = g.domaines.reduce((n, d) => n + faits(d), 0);
+  const [fait, total] = bilanJour(g);
 
   const cases = g.domaines.map((d, i) => el("button", { type: "button", className: "case-h" + (i === domaineOuvert ? " actif" : ""),
     onclick: () => { domaineOuvert = i; dessinerGrille(); } },
-    el("span", { textContent: d.nom }), el("small", { textContent: `${faits(d)}/${d.actions.length}` })));
+    el("span", { textContent: d.nom }), el("small", { textContent: estPompes(d) ? "💪" : faits(d) ? "✅" : "à faire" })));
   cases.splice(4, 0, el("div", { className: "case-h centre-h" }, el("span", { textContent: s.icone + " " + nom(s) }), el("small", { textContent: `${fait}/${total}` })));
 
   const d = g.domaines[domaineOuvert];
@@ -169,33 +170,14 @@ function dessinerGrille() {
     grillesDe = null; aller("objectifs");
   } }) : "";
   const zonePompes = el("div");
-  if (d.pompes) blocPompes(zonePompes);
-  else zonePompes.append(el("button", { type: "button", className: "secondaire", textContent: "💪 Ajouter le défi pompes à cet objectif", onclick: () => { d.pompes = true; sauver(g); } }));
+  if (estPompes(d)) blocPompes(zonePompes);
   $("harada").replaceChildren(el("div", { className: "bloc" },
     el("h2", { textContent: "Ma grille japonaise" }), choix, el("button", { type: "button", textContent: "+ Nouvel objectif", onclick: () => assistant() }), retirer,
     el("p", { className: "mini", textContent: "Ma vision" }), champ(g.objectif, "Ma vision", (v) => (g.objectif = v)),
     el("div", { className: "grille-h" }, ...cases)),
   el("div", { className: "bloc" },
     el("p", { className: "mini", textContent: "Objectif (modifiable)" }), champ(d.nom, "Nom de l’objectif", (v) => (d.nom = v)), zonePompes,
-    el("div", { className: "tl-resume" }, el("h3", { textContent: "Ma feuille de route" }), el("b", { textContent: `${faits(d)}/${d.actions.length}` })),
-    (() => { const barre = el("div", { className: "barre-score" }, el("i")); barre.style.setProperty("--w", (100 * faits(d)) / d.actions.length + "%"); return barre; })(),
-    d.debut ? el("p", { className: "mini", textContent: "Une étape à la fois : la preuve ouvre la suivante." })
-      : el("button", { type: "button", textContent: "▶ Démarrer le suivi", onclick: () => { d.debut = jour(); sauver(g); } }),
-    ...d.actions.map((a, i) => etapeRoute(g, d, a, i)),
-    el("button", { type: "button", className: "secondaire", textContent: "+ Ajouter une étape", onclick: () => {
-      if (d.actions.length >= 16) return dire("16 étapes au maximum par objectif.");
-      d.actions.push({ t: "Nouvelle étape", ok: false }); sauver(g);
-    } }),
-    el("button", { type: "button", textContent: "✨ Proposer 8 étapes avec l’IA", onclick: async (e) => {
-      e.currentTarget.disabled = true;
-      const r = await appelerGemini(`Méthode Harada. Objectif : "${g.objectif}". Domaine : "${d.nom}". Donne 8 étapes dans l’ordre, concrètes et vérifiables, en français simple, 12 mots maximum chacune. JSON : {"actions": ["..."]}`);
-      if (Array.isArray(r?.actions)) {
-        // les actions déjà cochées sont conservées
-        const gardees = d.actions.filter((a) => a.ok);
-        d.actions = gardees.concat(r.actions.slice(0, Math.max(0, 8 - gardees.length)).map((t) => ({ t: String(t).slice(0, 160), ok: false })));
-        sauver(g);
-      } else dessinerGrille();
-    } })));
+    estPompes(d) ? "" : defiDuJour(g, d)));
   const actif = choix.querySelector(".active");
   if (actif) choix.scrollLeft = actif.offsetLeft - choix.offsetLeft;
 }
