@@ -62,7 +62,7 @@ function dessinerListe() {
   $("mes_grilles").replaceChildren(el("div", { className: "titre-section" }, el("h2", { textContent: tout ? "Mes visions" : "Mes visions en cours" })),
     el("div", { className: "liste-g" + (tout ? " tuiles" : "") }, ...(cartes.length ? cartes : [el("p", { className: "vide", textContent: "Aucune vision pour le moment. Touchez + pour créer la première." })])),
     partage() ? (espaceG.startsWith("equipe:") ? el("button", { type: "button", textContent: "💪 Vision pompes de l’équipe", onclick: () => visionPompes() }) : "")
-      : el("button", { type: "button", className: "secondaire", textContent: voirModeles ? "Masquer les secteurs" : "📚 Voir les 20 secteurs", onclick: () => { voirModeles = !voirModeles; dessinerListe(); } }),
+      : el("button", { type: "button", className: "secondaire btn-modeles", textContent: voirModeles ? "Masquer les secteurs" : "📚 Voir les 20 secteurs", onclick: () => { voirModeles = !voirModeles; dessinerListe(); } }),
     el("button", { type: "button", className: "secondaire", textContent: "👥 Objectif duo ou équipe (avec validation)", onclick: () => ($("creer").hidden = false) }));
 }
 const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,

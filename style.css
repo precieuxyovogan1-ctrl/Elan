@@ -215,3 +215,17 @@ button{transition:transform .06s;-webkit-user-select:none;user-select:none}
 .tl.courante .tl-rond{background:var(--or);color:#fff}
 .tl.courante .tl-corps{border:2px solid var(--or);background:#fbf6f1}
 .tl.fermee .tl-titre{color:var(--doux)}
+/* Icônes, barre à 3 boutons, salle de classe */
+.ic{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em;margin-right:.35em;flex:none}
+#bas{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bas button{display:flex;flex-direction:column;align-items:center;gap:2px}#bas .ic{width:26px;height:26px;margin:0}
+#plus{position:static;width:100%;height:auto;min-height:56px;border-radius:16px;font-size:1.05rem;box-shadow:none;background:var(--or-clair);color:#fff;margin:0 0 12px}
+body:not([data-ecran=aujourdhui]):not([data-ecran=objectifs]) :is(#plus,#salle){display:none}
+body:not([data-salle=visions]) :is(#mes_grilles,#plus),body:not([data-salle=membres]) #membres{display:none}
+body:not(.modeles) .btn-modeles{display:none}
+.onglets-salle{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.onglets-salle button{margin:0;padding:8px 4px;background:#fff;color:var(--texte);border-color:var(--trait);font-size:.9rem}
+.onglets-salle button.actif{background:var(--or-clair);color:#fff}
+.fil{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;margin-bottom:8px}
+.bulle{align-self:flex-start;max-width:85%;background:var(--carte2);border-radius:16px;padding:8px 12px;overflow-wrap:anywhere}
+.bulle small{display:block;color:var(--doux);font-size:.72rem}.bulle.mienne{align-self:flex-end;background:#f3e7dc}
