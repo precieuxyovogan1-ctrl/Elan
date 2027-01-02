@@ -69,7 +69,7 @@ const nouvelleGrille = (i) => ({ objectif: SECTEURS[i].titre,
   domaines: DOMAINES[i].map((nom) => ({ nom, actions: MODELES_ACTIONS.map((t) => ({ t, ok: false })) })) });
 const estPompes = (d) => d.pompes || /pompe/i.test(d.nom);
 const faits = (d) => (d.journal?.[jour()]?.[moi.id] ? 1 : 0);
-const bilanJour = (g) => { const l = g.domaines.filter((d) => !estPompes(d)); return [l.reduce((n, d) => n + faits(d), 0), l.length]; };
+const bilanJour = (g) => { const l = g.domaines.filter((d) => !estPompes(d)).flatMap((d) => d.actions || []); return [l.filter((a) => a.ok).length, l.length]; };
 
 const partage = () => espaceG !== "moi";
 const memoire = {};

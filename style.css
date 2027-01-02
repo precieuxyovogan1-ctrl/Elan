@@ -237,3 +237,13 @@ body:not(.modeles) .btn-modeles{display:none}
 body:not([data-ecran=aujourdhui]) #raccourcis{display:none}#raccourcis{margin-bottom:10px}
 .ia{overflow:auto;justify-content:flex-start}.ia-toile{width:100%;max-height:48vh;object-fit:contain;background:#000;border-radius:14px;flex:none}
 .ia-compte{font-size:3.5rem;font-weight:800;text-align:center;margin:0}
+/* Objectifs et sous-objectifs */
+.grille-h .case-h{background:linear-gradient(to top,#dbe8ff var(--p,0%),var(--carte2) var(--p,0%));box-shadow:0 3px 0 var(--trait)}
+.grille-h .case-h.actif{background:#f6ece3;box-shadow:0 3px 0 var(--or)}.grille-h .centre-h{background:#14377d}
+.sous{border:1px solid var(--trait);border-left:5px solid var(--trait);border-radius:16px;padding:6px 10px;margin:8px 0;background:#fff}
+.sous.encours{border-left-color:var(--or)}.sous.fait{border-left-color:var(--ok)}
+.sous-tete{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:transparent;color:var(--texte);border:0;margin:0;padding:6px 0}
+.sous-tete small{color:var(--doux);font-weight:400}
+.paliers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.paliers span{text-align:center;border-radius:10px;padding:6px 0;background:var(--carte2);font-size:.8rem;font-weight:700}.paliers .atteint{background:var(--ok);color:#fff}
+body:not([data-ecran=aujourdhui]) #encours,body:is([data-salle=discussion],[data-salle=membres]) #encours{display:none}
