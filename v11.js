@@ -64,7 +64,7 @@ blocPompes = async (zone) => {
     const rates = Math.max(0, passes - series.filter((r) => r.jour < auj && (r.nb > 0 || r.excuse)).length);
     const bloc = el("div", { className: "etape" }, el("b", { textContent: n.data?.find((m) => m.id === id)?.nom || "Membre" }),
       el("p", { className: "mini", textContent: `Aujourd’hui ${du?.excuse ? "repos" : `${du?.nb || 0}/${cible}`} · ${reussis} jour(s) validé(s) · ${rates} raté(s)` }));
-    if (du?.nb) bloc.append(el("p", { className: "mini", textContent: `Preuve à ${new Date(du.maj).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${du.trace?.mode || ""} · ${du.secondes} s · une pompe toutes les ${du.trace?.cadence || "?"} s${du.valide_par ? " · ✅ validée" : ""}` }));
+    if (du?.nb) bloc.append(el("p", { className: "mini", textContent: `Preuve à ${new Date(du.maj).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${du.trace?.mode || ""} · ${du.secondes} s · une pompe toutes les ${du.trace?.cadence || "?"} s${du.trace?.confiance ? " · confiance " + du.trace.confiance + " %" : ""}${du.valide_par ? " · ✅ validée" : ""}` }));
     if (du?.photo) bloc.append(el("img", { className: "temoin", src: du.photo, alt: "Photo témoin" }));
     if (du?.nb && !du.valide_par && id !== moi.id) bloc.append(bouton("✅ Valider", () => noter(db.rpc("valider_pompes", { p_user: id, p_jour: auj }))));
     const recues = p.data.filter((r) => r.user_id === id);
@@ -121,7 +121,6 @@ if (navigator.serviceWorker) {
   const deja = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!deja) return;
-    dire("Nouvelle version : rechargement…");
     setTimeout(() => location.reload(), 1200);
   });
   document.addEventListener("visibilitychange", async () => { if (!document.hidden) (await navigator.serviceWorker.getRegistration())?.update(); });

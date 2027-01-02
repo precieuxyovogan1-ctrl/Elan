@@ -6,7 +6,7 @@
 <title>Rise · Grow your goals</title>
 <meta name="theme-color" content="#14377d">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@mediapipe/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Rise">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-ecran="aujourdhui">
-<header><div class="marque"><img class="logo" src="icon-192.png" alt=""><div><h1>Rise</h1><small>Grow your goals · v14</small></div></div><div class="header-actions"><button id="cloche" hidden title="Notifications">🔔 <span id="badge_notifs" hidden>0</span></button></div></header>
+<header><div class="marque"><img class="logo" src="icon-192.png" alt=""><div><h1>Rise</h1><small>Grow your goals</small></div></div><div class="header-actions"><button id="cloche" hidden title="Notifications">🔔 <span id="badge_notifs" hidden>0</span></button></div></header>
 <p id="message" role="status"></p>
 
 <section id="connexion" class="bloc accueil-connexion">
@@ -132,5 +132,7 @@
 <script src="v11.js"></script>
 <script src="v12.js"></script>
 <script src="invites.js"></script>
+<script src="regles.js"></script>
+<script type="module" src="pushup-ui.js"></script>
 </body>
 </html>
